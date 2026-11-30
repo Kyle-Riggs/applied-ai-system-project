@@ -1,0 +1,37 @@
+flowchart TD
+    User([Owner types a request<br/>e.g. "10-week-old puppy, what should I schedule?"])
+    IV{Input guardrail<br/>empty / too long / injection?}
+    KB[(knowledge_base/*.md<br/>pet care notes)]
+    RET[retriever.py<br/>chunk + keyword scoring -> top-k snippets]
+    NR{Any relevant<br/>snippets?}
+    LLM[advisor.py + llm_client.py<br/>Gemini: snippets + current schedule -> JSON task suggestions with source ids]
+    VAL[guardrails.py<br/>validate fields, time format, cited source exists,<br/>conflict check, confidence score]
+    RETRY{Valid JSON?}
+    UI[Streamlit UI<br/>shows suggestions, sources, confidence]
+    HUMAN{{Human review<br/>accept / reject each task}}
+    SCH[pawpal_system.py<br/>Pet.add_task + Scheduler]
+    LOG[(logs/pawpal.log)]
+    EVAL[eval.py<br/>fixed test prompts -> pass/fail table]
+    TESTS[tests/<br/>pytest, mock LLM]
+
+    User --> IV
+    IV -- rejected --> UI
+    IV -- ok --> RET
+    KB --> RET
+    RET --> NR
+    NR -- none --> UI
+    NR -- yes --> LLM
+    SCH -. existing schedule .-> LLM
+    LLM --> RETRY
+    RETRY -- no, retry once then fail safe --> UI
+    RETRY -- yes --> VAL
+    VAL --> UI
+    UI --> HUMAN
+    HUMAN -- accepted --> SCH
+    IV -.-> LOG
+    RET -.-> LOG
+    LLM -.-> LOG
+    VAL -.-> LOG
+    EVAL -. runs pipeline end to end .-> IV
+    TESTS -. unit tests .-> VAL
+    TESTS -. unit tests .-> RET
