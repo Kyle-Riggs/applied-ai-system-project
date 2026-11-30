@@ -19,7 +19,7 @@ STOPWORDS = {
 # Map everyday words to terms that appear in the knowledge base.
 ALIASES = {
     "puppies": "puppy", "pup": "puppy", "kitten": "cat", "kittens": "cat", "kitty": "cat",
-    "bunny": "rabbit", "bunnies": "rabbit", "old": "senior", "elderly": "senior", "aging": "senior",
+    "bunny": "rabbit", "bunnies": "rabbit", "elderly": "senior", "aging": "senior",
     "pill": "medication", "pills": "medication", "meds": "medication", "med": "medication",
     "medicine": "medication", "dogs": "dog", "cats": "cat", "rabbits": "rabbit",
     "guinea": "guinea", "pig": "pig", "hamsters": "hamster", "gerbils": "gerbil",

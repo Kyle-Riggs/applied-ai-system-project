@@ -13,6 +13,7 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
 log = logging.getLogger("pawpal.llm")
+TIMEOUT_SECONDS = 30
 
 
 class LLMUnavailableError(RuntimeError):
@@ -37,7 +38,9 @@ def generate(prompt: str, system: str | None = None, json_output: bool = False) 
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=key)
+        client = genai.Client(
+            api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000)
+        )
         cfg = types.GenerateContentConfig(
             system_instruction=system,
             response_mime_type="application/json" if json_output else None,
