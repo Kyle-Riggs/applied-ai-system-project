@@ -95,7 +95,7 @@ def test_pipeline_retries_bad_json_then_fails_safe():
         calls.append(1)
         return "not json at all"
     r = advise("puppy", make_scheduler(), llm=junk)
-    assert len(calls) == 2 and not r.suggestions and r.message
+    assert len(calls) == 3 and not r.suggestions and r.message
 
 
 def test_pipeline_handles_llm_outage():

@@ -12,6 +12,7 @@ from pawpal_system import Scheduler
 from retriever import Snippet, retrieve
 
 log = logging.getLogger("pawpal.advisor")
+MAX_ATTEMPTS = 3  # the model occasionally emits malformed JSON; retries are cheap
 
 SYSTEM_PROMPT = """You are the scheduling assistant inside PawPal+, a pet care planner.
 Use ONLY the numbered KNOWLEDGE snippets provided. Do not use outside facts.
@@ -78,7 +79,7 @@ def advise(
     prompt = build_prompt(query, snippets, existing)
 
     items = None
-    for attempt in (1, 2):
+    for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             raw = llm(prompt, system=SYSTEM_PROMPT, json_output=True)
         except llm_client.LLMUnavailableError as exc:
