@@ -1,5 +1,6 @@
 import streamlit as st
 
+from advisor import advise
 from pawpal_system import Owner, Pet, Scheduler, Task
 
 st.set_page_config(page_title="PawPal+", page_icon="🐾", layout="centered")
@@ -20,7 +21,7 @@ st.divider()
 st.subheader("Add a Pet")
 with st.form("add_pet_form", clear_on_submit=True):
     pet_name = st.text_input("Pet name")
-    species = st.selectbox("Species", ["dog", "cat", "other"])
+    species = st.selectbox("Species", ["dog", "cat", "rabbit", "hamster", "guinea pig", "other"])
     if st.form_submit_button("Add pet"):
         if not pet_name.strip():
             st.error("Please enter a pet name.")
@@ -109,6 +110,61 @@ if todays:
     st.table(task_rows(todays))
 else:
     st.info("Nothing scheduled for today yet.")
+
+st.divider()
+
+st.subheader("🤖 Care Advisor")
+st.caption(
+    "Describe your pet or what you need. The advisor looks up care notes, asks Gemini for "
+    "task ideas based only on those notes, and checks every idea before showing it. "
+    "Nothing is added until you accept it."
+)
+if not owner.pets:
+    st.info("Add a pet first so the advisor knows who it's planning for.")
+else:
+    with st.form("advisor_form"):
+        advisor_pet = st.selectbox("Plan for", [p.name for p in owner.pets])
+        advisor_query = st.text_area(
+            "What do you need?",
+            placeholder="I just adopted a 10-week-old puppy, what should I schedule?",
+            max_chars=500,
+        )
+        ask = st.form_submit_button("Get suggestions")
+    if ask:
+        target_pet = next(p for p in owner.pets if p.name == advisor_pet)
+        context = f"{target_pet.species} named {target_pet.name}. " if target_pet.species != "other" else ""
+        with st.spinner("Searching care notes and asking Gemini..."):
+            st.session_state.advice = (advisor_pet, advise(context + advisor_query, scheduler))
+
+    if "advice" in st.session_state:
+        advice_pet, advice = st.session_state.advice
+        if advice.message:
+            st.warning(advice.message)
+        if advice.sources:
+            with st.expander(f"Care notes retrieved ({len(advice.sources)})"):
+                for snip in advice.sources:
+                    st.markdown(f"**{snip.source_id}** (match score {snip.score:.0f})  \n{snip.text}")
+        if advice.rejected:
+            st.caption(f"🛡️ {len(advice.rejected)} suggestion(s) were blocked by validation: "
+                       + "; ".join(advice.rejected))
+        for i, s in enumerate(advice.suggestions):
+            col_text, col_btns = st.columns([4, 1])
+            with col_text:
+                st.markdown(
+                    f"**{s.time} · {s.description}** ({s.duration_minutes} min, {s.priority}, {s.frequency})  \n"
+                    f"Source: `{s.source_id}` · Confidence: {s.confidence:.0%}"
+                )
+                for w in s.warnings:
+                    st.warning(w, icon="⚠️")
+            with col_btns:
+                if st.button("Add", key=f"accept_{i}"):
+                    next(p for p in owner.pets if p.name == advice_pet).add_task(s.to_task())
+                    advice.suggestions.pop(i)
+                    st.session_state.flash = f"Added '{s.description}' for {advice_pet}."
+                    st.rerun()
+                if st.button("Skip", key=f"skip_{i}"):
+                    advice.suggestions.pop(i)
+                    st.rerun()
 
 st.divider()
 
